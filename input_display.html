@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>입력값 출력</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      color: #333;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #4f8ef7;
+    }
+
+    button {
+      padding: 12px 20px;
+      background-color: #4f8ef7;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background-color: #3a7ae8;
+    }
+
+    #clear-btn {
+      background-color: #e74c3c;
+    }
+
+    #clear-btn:hover {
+      background-color: #c0392b;
+    }
+
+    .output-label {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 10px;
+    }
+
+    #output-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    #output-list li {
+      padding: 12px 16px;
+      background-color: #f8f9ff;
+      border-left: 4px solid #4f8ef7;
+      border-radius: 6px;
+      font-size: 1rem;
+      color: #333;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #bbb;
+      font-size: 0.95rem;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 입력값 출력기</h1>
+
+    <div class="input-group">
+      <input type="text" id="user-input" placeholder="텍스트를 입력하세요..." />
+      <button id="submit-btn">추가</button>
+      <button id="clear-btn">초기화</button>
+    </div>
+
+    <p class="output-label">출력 결과</p>
+    <ul id="output-list">
+      <li class="empty-msg">아직 입력된 값이 없습니다.</li>
+    </ul>
+  </div>
+
+  <script>
+    function addItem() {
+      const value = $('#user-input').val().trim();
+      if (!value) return;
+
+      // 첫 항목 추가 시 안내 문구 제거
+      $('#output-list .empty-msg').remove();
+
+      const $item = $('<li>').text(value);
+      $('#output-list').prepend($item);
+
+      $('#user-input').val('').focus();
+    }
+
+    // 추가 버튼 클릭
+    $('#submit-btn').on('click', addItem);
+
+    // Enter 키 입력
+    $('#user-input').on('keypress', function (e) {
+      if (e.key === 'Enter') addItem();
+    });
+
+    // 초기화 버튼 클릭
+    $('#clear-btn').on('click', function () {
+      $('#output-list').empty().append('<li class="empty-msg">아직 입력된 값이 없습니다.</li>');
+      $('#user-input').focus();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>입력값 삭제/복구</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+      background: #eef2f7;
+      color: #20242a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 16px 40px rgba(25, 34, 48, 0.12);
+      padding: 32px;
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    #userInput {
+      min-width: 0;
+      padding: 13px 14px;
+      border: 1px solid #cfd8e3;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    #userInput:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .add-btn {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .delete-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .restore-btn {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .clear-btn {
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .section {
+      margin-top: 22px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .section-title h2 {
+      font-size: 1rem;
+    }
+
+    .count {
+      color: #6b7280;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .list {
+      list-style: none;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .list li {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      min-height: 58px;
+      padding: 11px 12px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fff;
+    }
+
+    .list li:last-child {
+      border-bottom: 0;
+    }
+
+    .value {
+      line-height: 1.45;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .deleted .value {
+      color: #6b7280;
+      text-decoration: line-through;
+    }
+
+    .empty {
+      display: block;
+      padding: 18px 12px;
+      color: #9ca3af;
+      text-align: center;
+      background: #fafafa;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 560px) {
+      .wrap {
+        padding: 24px 18px;
+      }
+
+      .input-row,
+      .list li {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .actions button,
+      .add-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>입력값 삭제/복구</h1>
+
+    <div class="input-row">
+      <input type="text" id="userInput" placeholder="화면에 출력할 값을 입력하세요">
+      <button type="button" class="add-btn" id="addBtn">추가</button>
+    </div>
+
+    <section class="section">
+      <div class="section-title">
+        <h2>입력한 행 <span class="count" id="activeCount">(0)</span></h2>
+        <button type="button" class="clear-btn" id="deleteAllBtn">전체 삭제</button>
+      </div>
+      <ul class="list" id="activeList"></ul>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <h2>삭제된 행 <span class="count" id="deletedCount">(0)</span></h2>
+        <button type="button" class="clear-btn" id="restoreAllBtn">전체 복구</button>
+      </div>
+      <ul class="list deleted" id="deletedList"></ul>
+    </section>
+  </main>
+
+  <script>
+    $(function () {
+      let nextId = 1;
+      let isComposing = false;
+      const rows = [];
+
+      function render() {
+        const activeRows = rows.filter(row => !row.deleted);
+        const deletedRows = rows.filter(row => row.deleted);
+
+        $('#activeCount').text('(' + activeRows.length + ')');
+        $('#deletedCount').text('(' + deletedRows.length + ')');
+        $('#deleteAllBtn').prop('disabled', activeRows.length === 0);
+        $('#restoreAllBtn').prop('disabled', deletedRows.length === 0);
+
+        renderList('#activeList', activeRows, '삭제', 'delete-btn');
+        renderList('#deletedList', deletedRows, '복구', 'restore-btn');
+      }
+
+      function renderList(selector, list, buttonText, buttonClass) {
+        const $list = $(selector).empty();
+
+        if (list.length === 0) {
+          const message = selector === '#activeList'
+            ? '아직 입력한 값이 없습니다.'
+            : '삭제된 행이 없습니다.';
+          $list.append('<li><span class="empty">' + message + '</span></li>');
+          return;
+        }
+
+        list.forEach(row => {
+          const $item = $('<li>').attr('data-id', row.id);
+          const $value = $('<span>')
+            .addClass('value')
+            .attr('title', row.value)
+            .text(row.value);
+          const $actions = $('<div>').addClass('actions');
+          const $button = $('<button>')
+            .attr('type', 'button')
+            .addClass(buttonClass)
+            .text(buttonText);
+
+          $actions.append($button);
+          $item.append($value, $actions);
+          $list.append($item);
+        });
+      }
+
+      function addRow() {
+        const value = $('#userInput').val().trim();
+
+        if (value === '') {
+          $('#userInput').focus();
+          return;
+        }
+
+        rows.unshift({
+          id: nextId++,
+          value: value,
+          deleted: false
+        });
+
+        $('#userInput').val('').focus();
+        render();
+      }
+
+      function setDeleted(id, deleted) {
+        const row = rows.find(item => item.id === id);
+
+        if (row) {
+          row.deleted = deleted;
+          render();
+        }
+      }
+
+      function isInputComposing(event) {
+        return isComposing || event.originalEvent.isComposing || event.keyCode === 229;
+      }
+
+      $('#addBtn').on('click', addRow);
+
+      $('#userInput').on('compositionstart', function () {
+        isComposing = true;
+      });
+
+      $('#userInput').on('compositionend', function () {
+        isComposing = false;
+      });
+
+      $('#userInput').on('keydown', function (event) {
+        if (event.key === 'Enter') {
+          if (!isInputComposing(event)) {
+            event.preventDefault();
+          }
+        }
+      });
+
+      $('#userInput').on('keyup', function (event) {
+        if (event.key === 'Enter' && !isInputComposing(event)) {
+          addRow();
+        }
+      });
+
+      $('#activeList').on('click', '.delete-btn', function () {
+        const id = Number($(this).closest('li').data('id'));
+        setDeleted(id, true);
+      });
+
+      $('#deletedList').on('click', '.restore-btn', function () {
+        const id = Number($(this).closest('li').data('id'));
+        setDeleted(id, false);
+      });
+
+      $('#deleteAllBtn').on('click', function () {
+        rows.forEach(row => {
+          row.deleted = true;
+        });
+        render();
+      });
+
+      $('#restoreAllBtn').on('click', function () {
+        rows.forEach(row => {
+          row.deleted = false;
+        });
+        render();
+      });
+
+      render();
+    });
+  </script>
+</body>
+</html>
